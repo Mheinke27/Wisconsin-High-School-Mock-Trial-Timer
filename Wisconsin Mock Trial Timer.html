@@ -1,0 +1,267 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Wisconsin Mock Trial Timer</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* Layout: sticky clock on the left, run of trial on the right, team totals fixed along the bottom */
+:root{--bg:#eef0f3;--panel:#fff;--ink:#172033;--mute:#586277;--line:#d5dae3;--p:#1f5f99;--d:#8c2f4b;--warn:#9a5b00;--over:#b3261e;--on:#fff;
+--display:"Avenir Next Condensed","Roboto Condensed","Arial Narrow",system-ui,sans-serif;--body:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#10141c;--panel:#1a202c;--ink:#e8ecf4;--mute:#9da8bc;--line:#323b4d;--p:#7db8ee;--d:#ee93ad;--warn:#f0b455;--over:#ff8a80;--on:#10141c;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#10141c;--panel:#1a202c;--ink:#e8ecf4;--mute:#9da8bc;--line:#323b4d;--p:#7db8ee;--d:#ee93ad;--warn:#f0b455;--over:#ff8a80;--on:#10141c;color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font:15px/1.45 var(--body)}
+.wrap{max-width:1080px;margin:0 auto;padding-block:20px 24px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1,h2,h3{font-family:var(--display);margin:0;text-wrap:balance}
+h1{font-size:1.8rem}h2{font-size:1.25rem}h3{font-size:1.05rem}
+.sub{color:var(--mute);margin:2px 0 16px}
+button,input{font:inherit;color:inherit}
+button{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:9px 14px;cursor:pointer}
+button:hover{border-color:var(--mute)}
+button:disabled{opacity:.45;cursor:default}
+input{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:6px 8px;min-width:0}
+:focus-visible{outline:3px solid var(--p);outline-offset:2px}
+.num{font-variant-numeric:tabular-nums}
+.P{--side:var(--p)}.D{--side:var(--d)}
+.teams{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.teams label{display:flex;align-items:center;gap:8px;font-weight:600;color:var(--side)}
+.teams input{width:110px;color:var(--ink)}
+.grid{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:16px;align-items:start}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;min-width:0}
+.clock{position:sticky;top:calc(env(safe-area-inset-top,0px) + 12px);text-align:center;border-top:6px solid var(--side)}
+.who{color:var(--side);font-weight:700}
+#time{font:700 clamp(4.5rem,15vw,7.5rem)/1 var(--display);font-variant-numeric:tabular-nums;margin:8px 0}
+#state{min-height:1.4em;color:var(--mute)}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
+.pair div{border:1px solid var(--line);border-radius:6px;padding:8px}
+.pair b{display:block;font:700 1.9rem/1.1 var(--display)}
+.pair span{color:var(--mute);font-size:.85rem}
+#go{width:100%;font-size:1.35rem;font-weight:700;padding:18px;background:var(--side);border-color:var(--side);color:var(--on)}
+.row2{display:grid;grid-template-columns:1fr 2fr;gap:8px;margin-top:8px}
+#next{font-weight:700}
+.hint{font-size:.85rem;color:var(--mute);text-align:left;margin:12px 0 0}
+.list h3{margin:18px 0 4px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.list h3:first-of-type{margin-top:10px}
+.list h3 input{font:400 .9rem var(--body);flex:1;max-width:220px}
+.head,.stage{display:grid;grid-template-columns:minmax(0,1fr) 70px 82px;gap:8px;align-items:center}
+.head{font-size:.72rem;text-transform:uppercase;letter-spacing:.06em;color:var(--mute);margin-top:8px;text-align:right}
+.head span:first-child{text-align:left}
+.stage{border-top:1px solid var(--line);padding:3px 0}
+.stage button,.stage input{border-color:transparent;background:transparent;padding:6px}
+.stage .name{text-align:left}
+.stage .name small{color:var(--side);font-weight:700;display:inline-block;width:1.4em}
+.stage .t{text-align:right;border-color:var(--line)}
+.stage input.t{background:var(--panel)}
+.stage .run{text-align:right;color:var(--mute);padding-right:2px}
+.stage.cur{background:color-mix(in srgb,var(--side) 16%,transparent);border-radius:6px}
+.stage.cur .name{font-weight:700}
+section.extra{margin-top:16px}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;margin-top:8px}
+th,td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+tr.sum td{font-weight:700}
+.tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:12px}
+#critique{font:700 2.2rem var(--display);min-width:3.4em}
+#copyOut{width:100%;height:200px;margin-top:8px;font:13px ui-monospace,monospace;background:var(--panel);color:var(--ink)}
+.totals{position:sticky;bottom:0;background:var(--panel);border-top:1px solid var(--line);z-index:5;padding-bottom:env(safe-area-inset-bottom,0px)}
+.totals>div{max-width:1080px;margin:0 auto;display:grid;grid-template-columns:1fr 1fr;gap:16px;padding-block:10px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.tot{min-width:0}
+.tot h3{color:var(--side)}
+.figs{display:flex;gap:4px 18px;flex-wrap:wrap}
+.figs b{font:700 1.5rem var(--display);margin-right:4px}
+.bar{height:7px;background:var(--line);border-radius:4px;overflow:hidden;margin-top:4px}
+.bar i{display:block;height:100%;background:var(--side);width:0}
+.warn{color:var(--warn)}.over{color:var(--over)}
+.bar i.warn{background:var(--warn)}.bar i.over{background:var(--over)}
+@media (max-width:760px){.grid{grid-template-columns:minmax(0,1fr)}.clock{position:static}.figs b{font-size:1.2rem}.totals>div{gap:10px}}
+</style>
+
+<main class="wrap">
+  <h1>Wisconsin Mock Trial Timer</h1>
+  <p class="sub">2026–27 State Bar handbook. 40:00 per side. State v. Fig Majors.</p>
+  <div class="teams">
+    <label class="P">Prosecution team # <input id="teamP" inputmode="numeric"></label>
+    <label class="D">Defense team # <input id="teamD" inputmode="numeric"></label>
+  </div>
+  <div class="grid">
+    <div class="panel clock" id="clock">
+      <div class="who" id="who"></div>
+      <h2 id="stageName"></h2>
+      <div id="time">0:00</div>
+      <div id="state" aria-live="polite"></div>
+      <div class="pair">
+        <div><b class="num" id="used"></b><span>total used by this side</span></div>
+        <div id="leftBox"><b class="num" id="left"></b><span id="leftLbl">time left</span></div>
+      </div>
+      <button id="go">Start</button>
+      <div class="row2"><button id="back">Back</button><button id="next">Next stage</button></div>
+      <p class="hint"><b>Pause for:</b> objections and rulings, judge's questions, the oath, bench conferences, reporting a rule violation, and a witness reading their own affidavit on cross.<br><b>Keep running for:</b> exhibits and a team regrouping.<br><b>Keys:</b> Space start or pause, Enter next, ← back. Skip unused redirect or recross with Next.</p>
+    </div>
+    <div class="panel list" id="list"><h2>Run of trial</h2><p class="hint">Select a stage to jump to it. Select a time to correct it.</p></div>
+  </div>
+
+  <section class="panel extra">
+    <h2>Time by category</h2>
+    <p class="hint">The category times are the handbook's suggestions. Only the 40:00 total is mandatory.</p>
+    <div class="scroll"><table class="num"><thead><tr><th>Category</th><th>Suggested</th><th class="P">Prosecution</th><th class="D">Defense</th></tr></thead><tbody id="cats"></tbody></table></div>
+    <div class="tools"><button id="copy">Copy time sheet</button><button id="reset">Reset trial</button><span id="msg" aria-live="polite"></span></div>
+    <textarea id="copyOut" hidden readonly aria-label="Time sheet"></textarea>
+  </section>
+
+  <section class="panel extra">
+    <h2>Judges' critique</h2>
+    <p class="hint">Nine minutes total (Rule 4.25). No critique after round four. This does not count against either side.</p>
+    <div class="tools"><span id="critique" class="num">9:00</span><button id="cGo">Start critique</button><button id="cReset">Reset critique</button></div>
+  </section>
+</main>
+
+<footer class="totals"><div id="totals"></div></footer>
+
+<script>
+(()=>{
+const LIMIT=2400, WARN=300, KEY='wi-mock-trial-v1';
+const NAMES={P:'Prosecution',D:'Defense'};
+const CATS=[['open','Opening statement',180],['direct','Direct and redirect',1080],['cross','Cross and recross',900],['close','Closing and rebuttal',240]];
+const groups=[], stages=[];
+function group(title,witness){groups.push({title,witness,items:[]})}
+function add(side,label,cat,full){const s={side,label,cat,full:full||label,i:stages.length};stages.push(s);groups[groups.length-1].items.push(s)}
+group('Opening statements');
+add('P','Opening statement','open');add('D','Opening statement','open');
+for(const [a,b] of [['P','D'],['D','P']])for(let n=1;n<=3;n++){
+  const w=a+n, t=NAMES[a]+' witness '+n; group(t,w);
+  add(a,'Direct','direct',t+': direct');add(b,'Cross','cross',t+': cross');
+  add(a,'Redirect','direct',t+': redirect');add(b,'Recross','cross',t+': recross');
+}
+group('Closing arguments');
+add('P','Closing argument','close');add('D','Closing argument','close');add('P','Rebuttal','close');
+
+const fresh=()=>({ms:stages.map(()=>0),cur:0,since:null,names:{},c:{ms:0,since:null}});
+let S=fresh();
+try{const v=JSON.parse(localStorage.getItem(KEY));if(v&&Array.isArray(v.ms)&&v.ms.length===stages.length)S=Object.assign(fresh(),v)}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+
+const $=id=>document.getElementById(id);
+const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e};
+const fmt=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+const rawMs=i=>S.ms[i]+(S.since!==null&&S.cur===i?Date.now()-S.since:0);
+const sec=i=>Math.floor(rawMs(i)/1000);
+const total=(side,cat,upTo=stages.length-1)=>stages.reduce((n,s)=>n+(s.side===side&&(!cat||s.cat===cat)&&s.i<=upTo?sec(s.i):0),0);
+const level=used=>used>LIMIT?'over':LIMIT-used<=WARN?'warn':'';
+const leftText=used=>used>LIMIT?fmt(used-LIMIT):fmt(LIMIT-used);
+
+function pause(){if(S.since!==null){S.ms[S.cur]=rawMs(S.cur);S.since=null}}
+function toggle(){if(S.since!==null)pause();else{S.since=Date.now();wake()}save();render()}
+function select(i){if(i<0||i>=stages.length)return;if(i!==S.cur){pause();S.cur=i}save();render()}
+function next(){pause();if(S.cur<stages.length-1)S.cur++;save();render()}
+let lock=null;
+async function wake(){try{if(navigator.wakeLock&&(!lock||lock.released))lock=await navigator.wakeLock.request('screen')}catch(e){}}
+
+const rows=[];
+for(const g of groups){
+  const h=el('h3',null,g.title);
+  if(g.witness){const n=el('input');n.id='w'+g.witness;n.placeholder='Witness name';n.setAttribute('aria-label',g.title+' name');n.value=S.names[n.id]||'';n.oninput=()=>{S.names[n.id]=n.value;save();render()};h.append(n)}
+  const head=el('div','head');head.append(el('span',null,'Stage'),el('span',null,'Time'),el('span',null,'Side total'));
+  $('list').append(h,head);
+  for(const s of g.items){
+    const r=el('div','stage '+s.side), name=el('button','name'), t=el('button','t num'), run=el('span','run num');
+    name.append(el('small',null,s.side),s.label);name.title=NAMES[s.side];
+    name.onclick=()=>select(s.i);
+    t.setAttribute('aria-label','Correct time for '+NAMES[s.side]+' '+s.full);
+    t.onclick=()=>edit(s.i);
+    r.append(name,t,run);$('list').append(r);rows.push({r,t,run});
+  }
+}
+function edit(i){
+  if(S.cur===i)pause();
+  save();render();
+  const b=rows[i].t, inp=el('input','t num');inp.value=fmt(sec(i));inp.id='edit'+i;inp.setAttribute('aria-label','Time as minutes:seconds');
+  let done=false;
+  const finish=keep=>{if(done)return;done=true;
+    const m=inp.value.trim().match(/^(?:(\d{1,2}):([0-5]\d)|(\d{1,4}))$/);
+    if(keep&&m&&inp.value.trim()!==fmt(sec(i))){if(S.cur===i)pause();S.ms[i]=1000*(m[3]!=null?+m[3]:+m[1]*60+ +m[2]);save()}
+    else if(keep&&!m)$('msg').textContent='Enter time as m:ss, such as 2:45.';
+    inp.replaceWith(b);render()};
+  inp.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();e.stopPropagation();finish(true)}if(e.key==='Escape')finish(false)};
+  inp.onblur=()=>finish(true);
+  b.replaceWith(inp);inp.focus();inp.select();
+}
+
+const catCells=CATS.map(([k,label,guide])=>{const tr=el('tr'),p=el('td'),d=el('td');tr.append(el('td',null,label),el('td',null,fmt(guide)),p,d);$('cats').append(tr);return{k,guide,P:p,D:d}});
+const sums={};
+for(const [label,key] of [['Total used','used'],['Time left','left'],['Over 40:00','over']]){
+  const tr=el('tr','sum'),p=el('td'),d=el('td');tr.append(el('td',null,label),el('td',null,key==='used'?'40:00':''),p,d);$('cats').append(tr);sums[key]={P:p,D:d};
+}
+const tot={};
+for(const side of ['P','D']){
+  const box=el('div','tot '+side);
+  box.innerHTML='<h3></h3><div class="figs num"><span><b class="u"></b>used</span><span class="lw"><b class="l"></b><span class="ll"></span></span></div><div class="bar"><i></i></div>';
+  $('totals').append(box);tot[side]=box;
+}
+
+function witnessName(s){const g=groups.find(g=>g.items.includes(s));return g.witness&&S.names['w'+g.witness]?' ('+S.names['w'+g.witness]+')':''}
+function render(){
+  const s=stages[S.cur], running=S.since!==null, used=total(s.side), lv=level(used), team=$('team'+s.side).value.trim();
+  $('clock').className='panel clock '+s.side;
+  $('who').textContent=NAMES[s.side]+(team?' (team '+team+')':'')+' · stage '+(S.cur+1)+' of '+stages.length;
+  $('stageName').textContent=s.full+witnessName(s);
+  $('time').textContent=fmt(sec(S.cur));
+  $('time').className=lv;
+  $('state').className=lv;
+  $('state').textContent=used>=LIMIT?'STOP: '+NAMES[s.side]+' time has expired':(running?'Running':rawMs(S.cur)>0?'Paused':'Ready')+(lv?' · under 5 minutes left':'');
+  $('used').textContent=fmt(used);
+  $('left').textContent=leftText(used);$('leftLbl').textContent=used>LIMIT?'over time':'time left';$('leftBox').className=lv;
+  $('go').textContent=running?'Pause':rawMs(S.cur)>0?'Resume':'Start';
+  $('back').disabled=S.cur===0;
+  const nx=stages[S.cur+1];
+  $('next').textContent=nx?'Next: '+NAMES[nx.side]+' '+nx.label.toLowerCase():'Stop clock';
+  rows.forEach((row,i)=>{row.r.classList.toggle('cur',i===S.cur);row.t.textContent=fmt(sec(i));row.run.textContent=sec(i)?fmt(total(stages[i].side,null,i)):'–'});
+  for(const side of ['P','D']){
+    const u=total(side), l=level(u), b=tot[side], n=$('team'+side).value.trim();
+    b.querySelector('h3').textContent=NAMES[side]+(n?' · '+n:'');
+    b.querySelector('.u').textContent=fmt(u);b.querySelector('.l').textContent=leftText(u);
+    b.querySelector('.ll').textContent=u>LIMIT?'over':'left';b.querySelector('.lw').className='lw '+l;
+    const i=b.querySelector('i');i.style.width=Math.min(100,u/LIMIT*100)+'%';i.className=l;
+    for(const c of catCells){const v=total(side,c.k);c[side].textContent=fmt(v);c[side].className=v>c.guide?'warn':''}
+    sums.used[side].textContent=fmt(u);sums.left[side].textContent=fmt(Math.max(0,LIMIT-u));
+    sums.over[side].textContent=fmt(Math.max(0,u-LIMIT));sums.over[side].className=l==='over'?'over':'';
+  }
+  const cms=S.c.ms+(S.c.since!==null?Date.now()-S.c.since:0), cl=Math.max(0,540-Math.floor(cms/1000));
+  if(cl===0&&S.c.since!==null){S.c={ms:540000,since:null};save()}
+  $('critique').textContent=fmt(cl);$('critique').className='num '+(cl===0?'over':cl<=60?'warn':'');
+  $('cGo').textContent=S.c.since!==null?'Pause critique':cl<540&&cl>0?'Resume critique':'Start critique';$('cGo').disabled=cl===0;
+}
+
+function sheet(){
+  const out=['Wisconsin Mock Trial time sheet'];
+  for(const side of ['P','D']){
+    const n=$('team'+side).value.trim();out.push('',NAMES[side]+(n?' (team '+n+')':''),'Stage | time | running total');
+    for(const s of stages)if(s.side===side)out.push(s.full+witnessName(s)+' | '+fmt(sec(s.i))+' | '+fmt(total(side,null,s.i)));
+    const u=total(side);out.push('Total used '+fmt(u)+' | left '+fmt(Math.max(0,LIMIT-u))+' | over '+fmt(Math.max(0,u-LIMIT)));
+  }
+  return out.join('\n');
+}
+$('go').onclick=toggle;$('next').onclick=next;$('back').onclick=()=>select(S.cur-1);
+$('copy').onclick=()=>{const text=sheet(),box=$('copyOut');
+  const fail=()=>{box.value=text;box.hidden=false;box.select();$('msg').textContent='Copy the selected text below.'};
+  try{navigator.clipboard.writeText(text).then(()=>{$('msg').textContent='Time sheet copied.'},fail)}catch(e){fail()}};
+let armed=null;
+const disarm=()=>{clearTimeout(armed);armed=null;$('reset').textContent='Reset trial'};
+$('reset').onclick=()=>{
+  if(!armed){$('reset').textContent='Select again to erase all times';armed=setTimeout(disarm,4000);return}
+  disarm();S=fresh();save();
+  document.querySelectorAll('input[id^="w"]').forEach(i=>i.value='');$('teamP').value=$('teamD').value='';
+  $('copyOut').hidden=true;$('msg').textContent='Trial reset.';render()};
+$('cGo').onclick=()=>{if(S.c.since!==null){S.c.ms+=Date.now()-S.c.since;S.c.since=null}else S.c.since=Date.now();save();render()};
+$('cReset').onclick=()=>{S.c={ms:0,since:null};save();render()};
+for(const id of ['teamP','teamD']){$(id).value=S.names[id]||'';$(id).oninput=()=>{S.names[id]=$(id).value;save();render()}}
+/* drop focus after mouse or touch clicks so Space always drives the clock */
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(b&&e.detail>0)b.blur()});
+document.addEventListener('keydown',e=>{
+  if(e.repeat||e.ctrlKey||e.metaKey||e.altKey||e.target.closest('input,textarea,button'))return;
+  if(e.code==='Space'){e.preventDefault();toggle()}else if(e.key==='Enter'){e.preventDefault();next()}else if(e.key==='ArrowLeft'){e.preventDefault();select(S.cur-1)}});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){if(S.since!==null)wake();render()}});
+setInterval(()=>{if(S.since!==null||S.c.since!==null)render()},200);
+render();
+})();
+</script>
+
+</body></html>
